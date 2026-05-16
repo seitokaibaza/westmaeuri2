@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>学校祭バザー 前売り券販売サイト</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --accent:#0066cc;
+  --bg:#eef6ff;
+  --card:#fff;
+  --muted:#6b7785;
+  --radius:12px;
+}
+
+*{box-sizing:border-box}
+
+body{
+  font-family:'Nunito',sans-serif;
+  margin:0;
+  background:var(--bg);
+  color:#042b4a;
+}
+
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:12px 16px;
+  background:linear-gradient(90deg,var(--accent),#2a9df4);
+  color:#fff;
+}
+
+.btn{
+  background:#fff;
+  color:var(--accent);
+  border:none;
+  padding:8px 12px;
+  border-radius:999px;
+  cursor:pointer;
+  font-weight:700;
+}
+
+.btn-ghost{
+  background:transparent;
+  color:#fff;
+  border:1px solid rgba(255,255,255,0.2);
+}
+
+.container{
+  max-width:1200px;
+  margin:16px auto;
+  padding:0 12px;
+}
+
+.card{
+  background:#fff;
+  border-radius:12px;
+  padding:12px;
+  box-shadow:0 6px 18px rgba(0,0,0,0.06);
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:12px;
+}
+
+.product-card{
+  background:#fff;
+  border-radius:12px;
+  overflow:hidden;
+  cursor:pointer;
+  box-shadow:0 6px 14px rgba(0,0,0,0.08);
+}
+
+.product-card img{
+  width:100%;
+  height:160px;
+  object-fit:cover;
+}
+
+.product-info{
+  padding:10px;
+}
+
+.input{
+  width:100%;
+  padding:10px;
+  border-radius:8px;
+  border:1px solid #ddd;
+  margin-top:8px;
+}
+
+.hidden{
+  display:none;
+}
+
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.45);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:999;
+}
+
+.modal{
+  background:#fff;
+  padding:16px;
+  border-radius:12px;
+  width:92%;
+  max-width:500px;
+}
+
+.cart{
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  background:#fff;
+  padding:10px;
+  box-shadow:0 -4px 12px rgba(0,0,0,0.1);
+}
+
+.small{
+  font-size:0.9rem;
+  color:#666;
+}
+
+.cart-toggle-btn{
+
+  position:fixed;
+
+  right:20px;
+
+  bottom:20px;
+
+  z-index:1001;
+
+  border:none;
+
+  background:#0066cc;
+
+  color:white;
+
+  padding:14px 18px;
+
+  border-radius:999px;
+
+  font-size:16px;
+
+  font-weight:bold;
+
+  cursor:pointer;
+
+  box-shadow:0 6px 20px rgba(0,0,0,0.2);
+}
+
+.cart{
+
+  position:fixed;
+
+  right:20px;
+
+  bottom:90px;
+
+  width:340px;
+
+  max-height:75vh;
+
+  overflow:auto;
+
+  z-index:1000;
+
+  background:white;
+
+  border-radius:18px;
+
+  padding:16px;
+
+  box-shadow:0 10px 30px rgba(0,0,0,0.25);
+}
+    
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>学校祭バザー</h1>
+
+  <div>
+    <span id="userLabel">未ログイン</span>
+
+    <button class="btn" id="googleLoginBtn">
+      Googleログイン
+    </button>
+
+    <button class="btn" id="changeRoleBtn">
+      役割変更
+    </button>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <h2>店舗一覧</h2>
+    <div id="storesGrid" class="grid"></div>
+  </div>
+
+  <div id="sellerPanel" class="card hidden" style="margin-top:16px;">
+    <h2>販売者メニュー</h2>
+
+    <input id="storeName" class="input" placeholder="店舗名">
+
+    <input id="storeClass" class="input" placeholder="クラス（例:3-1）">
+
+    <input id="storePass" class="input" type="password" placeholder="店舗パスワード">
+
+    <input id="storeLogoFile" type="file" class="input" accept="image/*">
+
+    <button id="createStoreBtn" class="btn" style="margin-top:10px;">
+      店舗を作成
+    </button>
+
+    <hr style="margin:20px 0;">
+
+    <h3>商品追加</h3>
+
+    <input id="productName" class="input" placeholder="商品名">
+
+    <input id="productPrice" class="input" type="number" placeholder="価格">
+
+    <input id="productStock" class="input" type="number" placeholder="在庫">
+
+    <input id="productImage" class="input" placeholder="商品画像URL">
+
+    <button id="addProductBtn" class="btn" style="margin-top:10px;">
+      商品追加
+    </button>
+  </div>
+
+</div>
+    
+    <button id="toggleCartBtn" class="cart-toggle-btn">
+
+  🛒 カート
+  <span id="cartCount">0</span>
+
+</button>
+<div id="cartBox" class="cart hidden">  
+  <span id="cartCount">0</span>
+  <button class="btn" id="checkoutBtn">購入</button>
+</div>
+
+<div id="modal" class="modal-backdrop">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+
+/* ================= Firebase ================= */
+
+const firebaseConfig = {
+
+  apiKey: "AIzaSyDYrOOxN-uer_6B67Dlj2NNIohJHUh4fvQ",
+
+  authDomain: "west-schoolfesta-app.firebaseapp.com",
+
+  projectId: "west-schoolfesta-app",
+
+  storageBucket: "west-schoolfesta-app.firebasestorage.app",
+
+  messagingSenderId: "34308926538",
+
+  appId: "1:34308926538:web:c0026cf89837632e59cab3",
+
+  measurementId: "G-Y5B03B0DQD"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+
+const db = firebase.firestore();
+
+/* ================= Google Provider ================= */
+
+const provider = new firebase.auth.GoogleAuthProvider();
+
+/* ================= GAS URL ================= */
+
+const GAS_URL =
+"https://script.google.com/macros/s/AKfycbwkEV_d9SupsbVRvubtM-KJMQdhAxDBxFDVv5u-dgJ_IQ4h5EvgVnDFLI6jMmsdRA1c1A/exec";
+
+/* ================= Role Passwords ================= */
+
+const ROLE_IDS = {
+
+  purchaser: "westschoolfesta2025",
+
+  seller: "Verkaufen25festa",
+
+  admin: "Seitokai25tmagjp"
+};
+
+/* ================= State ================= */
+
+let currentUser = null;
+
+let currentRole = null;
+
+let currentStoreId = null;
+
+let cart = [];
+
+function isAdmin(){return currentRole === "admin";}
+
+/* ================= Google Login ================= */
+
+
+/* ================= Create Store ================= */
+
+document.getElementById("createStoreBtn").onclick = async ()=>{
+
+  if(currentRole !== "seller" && currentRole !== "admin"){
+
+    alert("販売者のみ可能");
+
+    return;
+  }
+
+  const name =
+  document.getElementById("storeName").value;
+
+  const className =
+  document.getElementById("storeClass").value;
+
+  const pass =
+  document.getElementById("storePass").value;
+
+const file =
+document.getElementById("storeLogoFile").files[0];
+
+let logo = "";
+
+if(file){
+
+  const reader = new FileReader();
+
+  logo = await new Promise((resolve)=>{
+
+    reader.onload = ()=>{
+      resolve(reader.result);
+    };
+
+    reader.readAsDataURL(file);
+
+  });
+}
+
+  if(!name || !className || !pass){
+
+    alert("店舗名/クラス/パスワード,は必ず入力してください。");
+
+    return;
+  }
+
+  const storeRef = await db.collection("stores").add({
+
+    name:name,
+
+    className:className,
+
+    pass:pass,
+
+    logo:logo,
+
+    ownerId:currentUser.uid,
+
+    createdAt:new Date()
+  });
+
+  currentStoreId = storeRef.id;
+
+  alert("店舗作成完了");
+
+  loadStores();
+};
+
+/* ================= Add Product ================= */
+
+document.getElementById("addProductBtn").onclick =
+async ()=>{
+
+  if(!currentStoreId){
+
+    alert("先に店舗を作成してください");
+
+    return;
+  }
+
+  const name =
+  document.getElementById("productName").value;
+
+  const price =
+  Number(document.getElementById("productPrice").value);
+
+  const stock =
+  Number(document.getElementById("productStock").value);
+
+  const image =
+  document.getElementById("productImage").value;
+
+  if(!name || !price || !stock){
+
+    alert("入力不足");
+
+    return;
+  }
+
+  await db.collection("stores")
+  .doc(currentStoreId)
+  .collection("products")
+  .add({
+
+    name:name,
+
+    price:price,
+
+    stock:stock,
+
+    image:image,
+
+    createdAt:new Date()
+  });
+
+  alert("商品追加完了");
+
+  loadStores();
+};
+
+/* ================= Load Stores ================= */
+
+async function loadStores(){
+
+  const storesGrid =
+  document.getElementById("storesGrid");
+
+  storesGrid.innerHTML = "";
+
+  const snap =
+  await db.collection("stores").get();
+
+  snap.forEach(async doc=>{
+
+    const store = doc.data();
+
+    const card = document.createElement("div");
+
+    card.className = "product-card";
+
+  card.innerHTML = `
+
+  <img
+    src="${store.logo || 'https://via.placeholder.com/300'}"
+    style="
+      width:100%;
+      height:180px;
+      object-fit:cover;
+      border-radius:12px;
+    "
+  >
+
+  <div class="product-info">
+
+    <h3>${store.name}</h3>
+
+    <div class="small">
+      ${store.className || ""}
+    </div>
+
+    <div style="
+      display:flex;
+      gap:8px;
+      margin-top:10px;">
+
+　　　      ${isAdmin()?
+    `<button
+      class="btn"
+      style="background:#ff4d4d;color:white;"
+      onclick="
+        event.stopPropagation();
+        deleteStore('${doc.id}');
+      "
+    >
+      店舗削除
+    </button>
+  `
+  :
+  ""
+}
+    
+
+      <button
+        class="btn"
+        onclick="
+          event.stopPropagation();
+          openStore('${doc.id}');
+        "
+      >
+        店舗を見る
+      </button>
+
+      <button
+        class="btn"
+        onclick="
+          event.stopPropagation();
+          showImageModal('${store.logo}');
+        "
+      >
+        画像を拡大
+      </button>
+
+    </div>
+
+  </div>
+
+`;
+
+/*=====店舗削除=====*/ 
+    card.onclick = ()=>{
+
+      openStore(doc.id);
+    };
+
+    storesGrid.appendChild(card);
+  });
+}
+
+async function deleteStore(storeId){
+
+  if(!isAdmin()){
+
+    alert("管理者のみ削除できます");
+
+    return;
+  }
+
+  const ok = confirm(
+    "この店舗を削除しますか？"
+  );
+
+  if(!ok) return;
+
+  try{
+
+    await db
+    .collection("stores")
+    .doc(storeId)
+    .delete();
+
+    alert("店舗を削除しました");
+
+    loadStores();
+
+  }catch(e){
+
+    console.error(e);
+
+    alert("削除失敗");
+  }
+}
+    
+ /*======画像拡大======*/
+
+    function showModal(html){
+
+  document
+  .getElementById("modalContent")
+  .innerHTML = html;
+
+  document
+  .getElementById("modal")
+  .style.display = "flex";
+}
+    
+    function showImageModal(url){
+
+  showModal(`<div style="text-align:center"> <img src="${url}" style=" width:100%; max-height:80vh; object-fit:contain; border-radius:12px;" >
+
+      <button class="btn" style="margin-top:12px" onclick="closeModal()">
+        閉じる
+      </button>
+
+    </div>`);}
+
+document
+.getElementById("modal")
+.onclick = (e)=>{
+
+  if(e.target.id === "modal"){
+
+    document
+    .getElementById("modal")
+    .style.display = "none";
+  }
+};
+    
+/* ================= Open Store ================= */
+
+async function openStore(storeId){
+
+  const modal =
+  document.getElementById("modal");
+
+  const modalContent =
+  document.getElementById("modalContent");
+
+  modal.style.display = "flex";
+
+  modalContent.innerHTML = `
+    <h2>商品一覧</h2>
+    <div id="productsArea"></div>
+    <button class="btn" onclick="closeModal()">
+      閉じる
+    </button>
+  `;
+
+  const area =
+  document.getElementById("productsArea");
+
+  const snap =
+  await db.collection("stores")
+  .doc(storeId)
+  .collection("products")
+  .get();
+
+  snap.forEach(doc=>{
+
+    const p = doc.data();
+
+    const div = document.createElement("div");
+
+    div.className = "card";
+
+    div.style.marginTop = "10px";
+
+    div.innerHTML = `
+      <img src="${p.image || 'https://via.placeholder.com/300'}"
+      style="width:100%;border-radius:10px;">
+
+      <h3>${p.name}</h3>
+
+      <div>¥${p.price}</div>
+
+      <div>在庫:${p.stock}</div>
+
+      <button class="btn">
+        カートに追加
+      </button>
+    `;
+
+    div.querySelector("button").onclick = ()=>{
+
+      addToCart({
+        id:doc.id,
+        storeId:storeId,
+        ...p
+      });
+    };
+
+    area.appendChild(div);
+  });
+}
+
+/* ================= Close Modal ================= */
+
+function closeModal(){
+
+  document.getElementById("modal")
+  .style.display = "none";
+}
+
+/* ================= Cart ================= */
+
+function addToCart(product){
+
+  cart.push(product);
+
+  renderCart();
+}
+
+function renderCart(){
+
+  document.getElementById("cartBox")
+  .classList.remove("hidden");
+
+  document.getElementById("cartCount")
+  .innerText = cart.length;
+}
+
+/* ================= Checkout ================= */
+
+document.getElementById("checkoutBtn")
+.onclick = async ()=>{
+
+  if(cart.length === 0){
+
+    alert("カートが空です");
+
+    return;
+  }
+
+  let total = 0;
+
+  cart.forEach(p=>{
+
+    total += p.price;
+  });
+
+  const orderData = {
+
+    buyer:currentUser.email,
+
+    items:cart.map(p=>p.name).join(","),
+
+    qty:cart.length,
+
+    total:total
+  };
+    
+  await fetch(GAS_URL,{
+
+    method:"POST",
+
+    body:JSON.stringify(orderData)
+  });
+
+  for(const item of cart){
+
+    const ref =
+    db.collection("stores")
+    .doc(item.storeId)
+    .collection("products")
+    .doc(item.id);
+
+    const snap = await ref.get();
+
+    const stock = snap.data().stock;
+
+    await ref.update({
+
+      stock:stock-1
+    });
+  }
+
+  alert("購入完了");
+
+  cart = [];
+
+  renderCart();
+
+  loadStores();
+};
+
+
+  for(const item of cart){
+
+    const ref =
+    db.collection("stores")
+    .doc(item.storeId)
+    .collection("products")
+    .doc(item.id);
+
+    const snap = await ref.get();
+
+    const stock = snap.data().stock;
+
+    await ref.update({
+
+      stock:stock-1
+    });
+  }
+
+  alert("購入完了");
+
+  cart = [];
+
+  renderCart();
+
+  loadStores();
+};
+
+/* ================= Auto Login ================= */
+
+auth.onAuthStateChanged(async user=>{
+
+  if(user){
+
+    currentUser = user;
+
+    document.getElementById("userLabel")
+    .innerText = user.email;
+
+    const snap =
+    await db.collection("users")
+    .doc(user.uid)
+    .get();
+
+    if(snap.exists){
+
+      currentRole = snap.data().role;
+
+      if(currentRole === "seller"){
+
+        document.getElementById("sellerPanel")
+        .classList.remove("hidden");
+      }
+
+      loadStores();
+    }
+  }
+});
+
+    // role変更
+
+const changeRoleBtn =
+document.getElementById("changeRoleBtn");
+
+if(changeRoleBtn){
+
+  changeRoleBtn.onclick = async ()=>{
+
+    if(!currentUser){
+
+      alert("ログインしてください");
+
+      return;
+    }
+
+    const rolePass = prompt(
+      "新しい役割パスワードを入力"
+    );
+
+    let newRole = null;
+
+    if(rolePass === ROLE_IDS.purchaser){
+
+      newRole = "purchaser";
+
+    }else if(rolePass === ROLE_IDS.seller){
+
+      newRole = "seller";
+
+    }else if(rolePass === ROLE_IDS.admin){
+
+      newRole = "admin";
+
+    }else{
+
+      alert("パスワードが違います");
+
+      return;
+    }
+
+    await db.collection("users")
+    .doc(currentUser.uid)
+    .update({
+
+      role:newRole
+    });
+
+    currentRole = newRole;
+
+    alert("役割を変更しました");
+
+    location.reload();
+  };
+}
+    
+</script>
+<script>
+
+    document.getElementById("googleLoginBtn").onclick = async () => {
+  try {
+    const result = await auth.signInWithPopup(provider);
+    const user = result.user;
+
+
+      if(!user.email.endsWith("@west.ed.jp")){
+
+        alert("西高アカウントのみ");
+
+        await auth.signOut();
+
+        return;
+      }
+
+      currentUser = user;
+
+      document.getElementById("userLabel")
+      .innerText = user.email;
+
+      const userRef =
+      db.collection("users").doc(user.uid);
+
+      const snap = await userRef.get();
+
+      if(!snap.exists){
+
+        const rolePass = prompt(
+          "役割パスワード入力"
+        );
+
+        let role = null;
+
+        if(rolePass === ROLE_IDS.purchaser){
+
+          role = "purchaser";
+
+        }else if(rolePass === ROLE_IDS.seller){
+
+          role = "seller";
+
+        }else if(rolePass === ROLE_IDS.admin){
+
+          role = "admin";
+
+        }else{
+
+          alert("パスワード違います");
+
+          await auth.signOut();
+
+          return;
+        }
+
+        await userRef.set({
+
+          email:user.email,
+
+          role:role,
+
+          createdAt:new Date()
+
+        });
+
+        currentRole = role;
+
+      }else{
+
+        currentRole =
+        snap.data().role || "purchaser";
+      }
+
+      if(currentRole === "seller"){
+
+        document.getElementById("sellerPanel")
+        .classList.remove("hidden");} 
+      
+      loadStores(); }catch(e){console.error(e); alert(e.message);} };
+
+    document.getElementById("toggleCartBtn").onclick = ()=>{
+
+  document.getElementById("cartBox").classList.toggle("hidden");};
+    
+</script>
+</body>
+</html>
